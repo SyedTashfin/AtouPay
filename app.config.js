@@ -56,6 +56,18 @@ const enableDevTools =
     : appVariant !== 'production';
 const clientDemoMode = process.env.EXPO_PUBLIC_CLIENT_DEMO_MODE === 'true';
 const clientDemoPassword = process.env.EXPO_PUBLIC_CLIENT_DEMO_PASSWORD;
+
+// Hard release gate. The app still carries the legacy path in
+// src/services/rentalData.ts that writes straight to Firestore from the client
+// whenever `useBackend` is false. That path bypasses every backend invariant
+// (zero tenant fee, zero commission, owner access gate), so a production build
+// without the backend switch must fail at config evaluation instead of shipping.
+if (appVariant === 'production' && !useBackend) {
+  throw new Error(
+    'ATouPay production build refused: EXPO_PUBLIC_USE_BACKEND must be "true". ' +
+      'Without it the app would write directly to Firestore and bypass the backend.',
+  );
+}
 const googleWebClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID;
 const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
 const googleIosUrlScheme = process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME;

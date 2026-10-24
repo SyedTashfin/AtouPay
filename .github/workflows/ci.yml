@@ -30,6 +30,29 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: i18n coverage
+        run: npm run i18n:check
+
+      # The app still carries a legacy direct-Firestore write path used when
+      # EXPO_PUBLIC_USE_BACKEND is not "true". A production config must refuse
+      # to build without it; this asserts the gate still fires.
+      - name: Release gate rejects production without backend
+        run: |
+          set +e
+          APP_VARIANT=production EXPO_PUBLIC_USE_BACKEND= npx expo config --type public > /tmp/prod-config.log 2>&1
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ]; then
+            echo "::error::Production expo config succeeded without EXPO_PUBLIC_USE_BACKEND=true"
+            exit 1
+          fi
+          grep -q "production build refused" /tmp/prod-config.log || {
+            echo "::error::Production config failed for an unexpected reason:"
+            tail -20 /tmp/prod-config.log
+            exit 1
+          }
+          echo "Release gate OK: production config refuses to build without the backend switch."
+
   backend:
     name: Backend checks
     runs-on: ubuntu-latest

@@ -107,7 +107,7 @@ android {
         }
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 5
+        versionCode 6
         versionName "1.0.0"
         resValue "string", "app_name", atoupayAppName
 
@@ -120,15 +120,37 @@ android {
             keyAlias 'androiddebugkey'
             keyPassword 'android'
         }
+        // Upload key for Play. Never committed: supplied through env vars so
+        // no secret lands in the repo or the build logs.
+        release {
+            if (System.getenv('ATOUPAY_KEYSTORE')) {
+                storeFile file(System.getenv('ATOUPAY_KEYSTORE'))
+                storePassword System.getenv('ATOUPAY_STORE_PASSWORD')
+                keyAlias System.getenv('ATOUPAY_KEY_ALIAS')
+                keyPassword System.getenv('ATOUPAY_KEY_PASSWORD')
+            }
+        }
     }
+
+    def hasUploadKey = System.getenv('ATOUPAY_KEYSTORE') != null
+    def buildingBundle = gradle.startParameter.taskNames.any { it.toLowerCase().contains('bundle') }
+
+    // A Play upload must be signed with a real upload key. Local QA side-loads
+    // (assembleRelease APK) may still use the debug key, but an .aab may not.
+    if (buildingBundle && !hasUploadKey) {
+        throw new GradleException(
+            'bundleRelease requires a real upload keystore. Set ATOUPAY_KEYSTORE, ' +
+            'ATOUPAY_KEY_ALIAS, ATOUPAY_STORE_PASSWORD and ATOUPAY_KEY_PASSWORD ' +
+            '(see scripts/release-android.sh).'
+        )
+    }
+
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            // Caution! In production, you need to generate your own keystore file.
-            // see https://reactnative.dev/docs/signed-apk-android.
-            signingConfig signingConfigs.debug
+            signingConfig hasUploadKey ? signingConfigs.release : signingConfigs.debug
             def enableShrinkResources = findProperty('android.enableShrinkResourcesInReleaseBuilds') ?: 'false'
             shrinkResources enableShrinkResources.toBoolean()
             minifyEnabled enableMinifyInReleaseBuilds

@@ -30,7 +30,8 @@
       "distribution": "internal",
       "env": {
         "APP_VARIANT": "preview",
-        "EXPO_PUBLIC_ENABLE_DEV_TOOLS": "true"
+        "EXPO_PUBLIC_ENABLE_DEV_TOOLS": "true",
+        "EXPO_PUBLIC_USE_BACKEND": "true"
       }
     },
     "client-demo": {

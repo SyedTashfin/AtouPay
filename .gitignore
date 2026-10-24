@@ -17,6 +17,12 @@ yarn-error.log*
 !.env.example
 !.env.*.example
 !.env.local.example
+
+# Local build artifacts (ios/build, ios/build-release, agent scratch output)
+ios/build*/
+android/build/
+android/app/build/
+.hermes-artifacts/
 *.pem
 *.p8
 *.p12

@@ -59,5 +59,19 @@ target 'ATouPayDev' do
       :mac_catalyst_enabled => false,
       :ccache_enabled => ccache_enabled?(podfile_properties),
     )
+
+    # Xcode 27 only supports deployment targets >= 15.0, but several pods
+    # (GoogleSignIn, RNCAsyncStorage, ...) still declare 10.0-13.4 in their
+    # podspecs, which fails the build. Raise every pod target to the app's
+    # minimum without ever lowering one that is already higher.
+    min_target = podfile_properties['ios.deploymentTarget'] || '15.1'
+    installer.pods_project.targets.each do |target|
+      target.build_configurations.each do |build_config|
+        current = build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+        next if current && Gem::Version.new(current) >= Gem::Version.new(min_target)
+
+        build_config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = min_target
+      end
+    end
   end
 end

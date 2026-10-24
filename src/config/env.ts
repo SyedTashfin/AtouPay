@@ -90,6 +90,16 @@ export const appConfig: AppExtraConfig = {
   updatesUrl: typeof extra.updatesUrl === 'string' ? extra.updatesUrl : undefined,
 };
 
+// Defense in depth for the gate in app.config.js: if a production binary is
+// built some other way (EAS env, prebuilt native project), fail loudly at
+// startup rather than silently using the legacy direct-Firestore write path.
+if (appConfig.appVariant === 'production' && appConfig.useBackend !== true) {
+  throw new Error(
+    'ATouPay production misconfiguration: EXPO_PUBLIC_USE_BACKEND must be "true". ' +
+      'Direct Firestore writes are not allowed in production builds.',
+  );
+}
+
 export const isDebugToolsEnabled = appConfig.enableDevTools;
 export const isBackendEnabled = appConfig.useBackend === true;
 export const isClientDemoMode =
