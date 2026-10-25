@@ -8,9 +8,12 @@ import * as Clipboard from 'expo-clipboard';
 import { BannerNotice } from '@/src/components/BannerNotice';
 import { InviteClaimCard } from '@/src/components/InviteClaimCard';
 import { ListEmptyState } from '@/src/components/ListEmptyState';
+import { ListRow } from '@/src/components/ListRow';
+import { PrimaryButton } from '@/src/components/PrimaryButton';
 import { ScreenHeader } from '@/src/components/ScreenHeader';
 import { StatusPill } from '@/src/components/StatusPill';
 import { useAppContext } from '@/src/context/AppProvider';
+import { useTabScreenBottomPadding } from '@/src/hooks/useTabScreenBottomPadding';
 import { useSession } from '@/src/context/SessionProvider';
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { redeemTenantInvite } from '@/src/services/rentalData';
@@ -122,6 +125,7 @@ export default function TenantHomeScreen() {
   const [inviteFeedback, setInviteFeedback] = useState<InviteFeedbackState | null>(null);
   const [isRedeemingInvite, setIsRedeemingInvite] = useState(false);
   const { copy, t } = useI18n();
+  const bottomPadding = useTabScreenBottomPadding();
 
   useEffect(() => {
     setInviteCode(pendingInviteCode ?? '');
@@ -133,6 +137,11 @@ export default function TenantHomeScreen() {
     : undefined;
   const canPay = currentTenantPayment?.status !== 'paid';
   const hasReceiptHistory = tenantPayments.some((payment) => payment.status === 'paid' && payment.receiptId);
+  // Split "150 000 MRU" so the currency can be set smaller than the amount.
+  const formattedTotal = currentTenantPayment ? formatCurrency(currentTenantPayment.amount) : '';
+  const amountMatch = formattedTotal.match(/^([\s\S]*?)[\s\u00A0]([^\s\u00A0]+)$/);
+  const formattedAmount = amountMatch ? amountMatch[1] : formattedTotal;
+  const currencySuffix = amountMatch ? amountMatch[2] : '';
   const firstName = getFirstName(
     session?.profile?.displayName ?? tenantUser.fullName,
     tenantUser.fullName.split(' ')[0],
@@ -209,10 +218,11 @@ export default function TenantHomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
+        showsVerticalScrollIndicator={false}>
         <ScreenHeader
           rightAccessory={<NotificationBell count={tenantPayments.filter((payment) => payment.status !== 'paid').length} />}
-          subtitle={t('tenant.home.subtitle')}
           title={`${copy('Bonjour')}, ${firstName}`}
         />
 
@@ -299,73 +309,70 @@ export default function TenantHomeScreen() {
           </View>
         ) : currentTenantPayment ? (
           <>
-            <View style={styles.mainCard}>
-              <View style={styles.mainCardTop}>
-                <View style={styles.mainCardCopy}>
-                  <Text style={styles.cardEyebrow}>{copy('Loyer du mois')}</Text>
-                  <Text style={styles.cardMonth}>{formatMonthLabel(currentTenantPayment.monthKey)}</Text>
-                  <Text style={styles.cardAmount}>{formatCurrency(currentTenantPayment.amount)}</Text>
-                </View>
+            <View style={styles.summary}>
+              <Text style={styles.summaryLabel}>
+                {`${copy('Loyer du mois')} · ${formatMonthLabel(currentTenantPayment.monthKey)}`}
+              </Text>
+              <Text style={styles.summaryAmount}>
+                {formattedAmount}
+                <Text style={styles.summaryCurrency}>{` ${currencySuffix}`}</Text>
+              </Text>
+              <View style={styles.summaryMeta}>
                 <StatusPill status={currentTenantPayment.status} type="payment" />
+                <Text style={styles.summaryMetaText} numberOfLines={1}>
+                  {canPay
+                    ? `${copy('Échéance')} ${formatDateLabel(currentTenantPayment.dueDate)}`
+                    : currentTenantPayment.paidAt
+                      ? `${copy('Payé le')} ${formatDateLabel(currentTenantPayment.paidAt)}`
+                      : t('tenant.actions.pay.paidDescription')}
+                </Text>
               </View>
-
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>{copy('Échéance')}</Text>
-                <Text style={styles.detailValue}>{formatDateLabel(currentTenantPayment.dueDate)}</Text>
-              </View>
-              <View style={styles.detailRow}>
-                <Text style={styles.detailLabel}>{copy('Propriété')}</Text>
-                <Text style={styles.detailValue}>{propertyLabel ?? copy('Votre logement')}</Text>
-              </View>
+              <Text style={styles.summaryProperty} numberOfLines={2}>
+                {propertyLabel ?? copy('Votre logement')}
+              </Text>
             </View>
 
-            <View style={styles.actions}>
-              <TenantAction
-                description={
-                  canPay
-                    ? t('tenant.actions.pay.description')
-                    : t('tenant.actions.pay.paidDescription')
-                }
-                disabled={!canPay}
-                icon="credit-card"
-                onPress={() => {
+            <PrimaryButton
+              label={canPay ? t('tenant.actions.pay.title') : t('tenant.actions.receipt.title')}
+              onPress={() => {
+                if (canPay) {
                   router.push(`/(tenant)/pay-rent?paymentId=${currentTenantPayment.id}`);
-                }}
-                tone="payment"
-                title={t('tenant.actions.pay.title')}
-              />
-              <TenantAction
-                description={
-                  hasReceiptHistory
-                    ? t('tenant.actions.receipt.description')
-                    : t('tenant.actions.receipt.historyDescription')
+                  return;
                 }
-                icon="file-text"
-                onPress={() => {
-                  router.push('/(tenant)/receipts' as never);
-                }}
-                title={t('tenant.actions.receipt.title')}
-              />
-              <TenantAction
-                description={t('tenant.actions.account.description')}
+
+                router.push('/(tenant)/receipts' as never);
+              }}
+            />
+
+            <Text style={styles.footerCaption}>{t('payments.simulatedShort')}</Text>
+
+            <View style={styles.list}>
+              {canPay ? (
+                <ListRow
+                  icon="file-text"
+                  onPress={() => {
+                    router.push('/(tenant)/receipts' as never);
+                  }}
+                  subtitle={
+                    hasReceiptHistory
+                      ? t('tenant.actions.receipt.description')
+                      : t('tenant.actions.receipt.historyDescription')
+                  }
+                  title={t('tenant.actions.receipt.title')}
+                />
+              ) : null}
+              <ListRow
                 icon="user"
                 onPress={() => router.push('/(tenant)/profile')}
+                subtitle={t('tenant.actions.account.description')}
                 title={t('tenant.actions.account.title')}
               />
-            </View>
-
-            <View style={styles.secondaryLinks}>
-              <Pressable
-                accessibilityLabel="Aide locataire"
-                accessibilityRole="button"
+              <ListRow
+                icon="life-buoy"
                 onPress={() => router.push('/support')}
-                style={({ pressed }) => [styles.secondaryLink, pressed && styles.pressed]}>
-                <Text style={styles.secondaryLinkText}>{t('common.needHelp')}</Text>
-              </Pressable>
-              <Text style={styles.secondaryDot}>•</Text>
-              <Text style={styles.secondaryText}>
-                {t('payments.simulatedShort')}
-              </Text>
+                showDivider={false}
+                title={t('common.needHelp')}
+              />
             </View>
           </>
         ) : (
@@ -417,6 +424,55 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: colors.surface,
+    ...typography.caption,
+  },
+  summary: {
+    gap: 6,
+  },
+  summaryLabel: {
+    color: colors.textMuted,
+    ...typography.label,
+    fontWeight: '400',
+  },
+  summaryAmount: {
+    color: colors.text,
+    ...typography.display,
+  },
+  summaryCurrency: {
+    color: colors.textSecondary,
+    fontSize: 17,
+    fontWeight: '500',
+    letterSpacing: 0,
+  },
+  summaryMeta: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: spacing.xs,
+  },
+  summaryMetaText: {
+    color: colors.textSecondary,
+    flexShrink: 1,
+    ...typography.caption,
+  },
+  summaryProperty: {
+    color: colors.textMuted,
+    ...typography.caption,
+  },
+  list: {
+    borderTopColor: colors.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  footerLinks: {
+    alignItems: 'flex-start',
+    gap: 4,
+    paddingTop: spacing.xs,
+  },
+  footerLinkText: {
+    color: colors.primary,
+    ...typography.label,
+  },
+  footerCaption: {
+    color: colors.textMuted,
     ...typography.caption,
   },
   mainCard: {

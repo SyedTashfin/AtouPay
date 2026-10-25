@@ -43,8 +43,10 @@ import { spacing } from '@/src/theme/spacing';
 import { typography } from '@/src/theme/typography';
 import { formatCurrency } from '@/src/utils/currency';
 import { formatDateLabel, formatMonthLabel } from '@/src/utils/dates';
+import { useTabScreenBottomPadding } from '@/src/hooks/useTabScreenBottomPadding';
 
 export default function PayRentScreen() {
+  const bottomPadding = useTabScreenBottomPadding();
   const { paymentId } = useLocalSearchParams<{ paymentId?: string }>();
   const {
     currentTenantPayment,
@@ -501,7 +503,9 @@ export default function PayRentScreen() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
       <View style={styles.screen}>
-        <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
+        showsVerticalScrollIndicator={false}>
           <ScreenHeader
             onBackPress={() => router.back()}
             showBackButton

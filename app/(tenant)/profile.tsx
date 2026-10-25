@@ -15,8 +15,10 @@ import { spacing } from '@/src/theme/spacing';
 import { typography } from '@/src/theme/typography';
 import { getAuthProviderLabel } from '@/src/utils/auth';
 import { getInitialsFromName } from '@/src/utils/session';
+import { useTabScreenBottomPadding } from '@/src/hooks/useTabScreenBottomPadding';
 
 export default function TenantProfileScreen() {
+  const bottomPadding = useTabScreenBottomPadding();
   const { getPropertyById, tenantAssignmentRequired, tenantUser } = useAppContext();
   const { isFirebaseEnabled, session, signOut } = useSession();
   const property = tenantUser.propertyId ? getPropertyById(tenantUser.propertyId) : undefined;
@@ -33,7 +35,9 @@ export default function TenantProfileScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
+        showsVerticalScrollIndicator={false}>
         <ScreenHeader subtitle="Vos informations et accès utiles" title="Profil" />
 
         <View style={styles.profileCard}>

@@ -4,7 +4,6 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { useI18n } from '@/src/i18n/I18nProvider';
 import { colors } from '@/src/theme/colors';
 import { radius } from '@/src/theme/radius';
-import { shadows } from '@/src/theme/shadows';
 import { spacing } from '@/src/theme/spacing';
 import { typography } from '@/src/theme/typography';
 
@@ -72,12 +71,11 @@ export function PrimaryButton({
 const styles = StyleSheet.create({
   base: {
     alignItems: 'center',
-    borderRadius: radius.lg,
-    borderWidth: 1,
+    borderRadius: radius.md,
     justifyContent: 'center',
-    minHeight: 54,
+    minHeight: 52,
     paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.sm,
+    paddingVertical: 14,
   },
   content: {
     alignItems: 'center',
@@ -89,8 +87,7 @@ const styles = StyleSheet.create({
     ...typography.bodyStrong,
   },
   pressed: {
-    opacity: 0.86,
-    transform: [{ scale: 0.99 }],
+    opacity: 0.9,
   },
 });
 
@@ -98,15 +95,17 @@ const variantStyles = StyleSheet.create({
   primary: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
-    ...shadows.button,
+    borderWidth: 1,
   },
   secondary: {
     backgroundColor: colors.surface,
-    borderColor: colors.primary,
+    borderColor: colors.border,
+    borderWidth: 1,
   },
   ghost: {
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primarySoft,
+    backgroundColor: 'transparent',
+    borderColor: 'transparent',
+    borderWidth: 1,
   },
 });
 
@@ -115,10 +114,10 @@ const labelStyles = StyleSheet.create({
     color: colors.surface,
   },
   secondary: {
-    color: colors.primaryDark,
+    color: colors.text,
   },
   ghost: {
-    color: colors.primaryDark,
+    color: colors.primary,
   },
 });
 

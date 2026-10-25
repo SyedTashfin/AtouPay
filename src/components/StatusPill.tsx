@@ -78,6 +78,7 @@ export function StatusPill({ status, type }: StatusPillProps) {
 
   return (
     <View
+      accessibilityLabel={copy(config.label)}
       style={[
         styles.pill,
         {
@@ -85,6 +86,7 @@ export function StatusPill({ status, type }: StatusPillProps) {
           borderColor: config.borderColor,
         },
       ]}>
+      <View style={[styles.dot, { backgroundColor: config.color }]} />
       <Text style={[styles.label, { color: config.color }]}>{copy(config.label)}</Text>
     </View>
   );
@@ -92,16 +94,23 @@ export function StatusPill({ status, type }: StatusPillProps) {
 
 const styles = StyleSheet.create({
   pill: {
+    alignItems: 'center',
     alignSelf: 'flex-start',
-    borderRadius: radius.pill,
+    borderRadius: radius.xs,
     borderWidth: 1,
-    minHeight: 30,
+    flexDirection: 'row',
+    gap: 6,
     justifyContent: 'center',
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
+  dot: {
+    borderRadius: 3,
+    height: 6,
+    width: 6,
   },
   label: {
-    letterSpacing: 0.2,
     ...typography.caption,
+    fontWeight: '600',
   },
 });

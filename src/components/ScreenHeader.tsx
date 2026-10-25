@@ -6,7 +6,6 @@ import { colors } from '@/src/theme/colors';
 import { radius } from '@/src/theme/radius';
 import { spacing } from '@/src/theme/spacing';
 import { typography } from '@/src/theme/typography';
-import { BuildVariantBadge } from '@/src/components/BuildVariantBadge';
 import { useI18n } from '@/src/i18n/I18nProvider';
 
 interface ScreenHeaderProps {
@@ -17,6 +16,14 @@ interface ScreenHeaderProps {
   rightAccessory?: ReactNode;
 }
 
+/**
+ * A quiet app bar, not a hero panel.
+ *
+ * It used to be a filled dark-green card with a 25px 800-weight title, a
+ * sentence explaining the screen and a build-variant badge, repeated on 25
+ * screens. That block outweighed the actual content everywhere it appeared.
+ * Now it is a title, an optional one-line context, and an accessory.
+ */
 export function ScreenHeader({
   title,
   subtitle,
@@ -37,18 +44,24 @@ export function ScreenHeader({
               accessibilityHint={copy("Revient à l'écran précédent")}
               accessibilityLabel={copy('Retour')}
               accessibilityRole="button"
-              hitSlop={8}
+              hitSlop={10}
               onPress={onBackPress}
               style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}>
-              <Feather color={colors.text} name="chevron-left" size={20} />
+              <Feather color={colors.text} name="chevron-left" size={22} />
             </Pressable>
           ) : null}
           <View style={styles.copy}>
-            <Text style={[styles.title, isRtl && styles.rtlText]}>{localizedTitle}</Text>
+            <Text
+              accessibilityRole="header"
+              numberOfLines={2}
+              style={[styles.title, isRtl && styles.rtlText]}>
+              {localizedTitle}
+            </Text>
             {localizedSubtitle ? (
-              <Text style={[styles.subtitle, isRtl && styles.rtlText]}>{localizedSubtitle}</Text>
+              <Text numberOfLines={2} style={[styles.subtitle, isRtl && styles.rtlText]}>
+                {localizedSubtitle}
+              </Text>
             ) : null}
-            <BuildVariantBadge />
           </View>
         </View>
         {rightAccessory ? <View style={styles.right}>{rightAccessory}</View> : null}
@@ -59,37 +72,35 @@ export function ScreenHeader({
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: colors.primaryDark,
-    borderRadius: radius.lg,
-    padding: spacing.sm,
+    paddingBottom: spacing.sm,
+    paddingTop: spacing.xs,
   },
   row: {
     alignItems: 'center',
     flexDirection: 'row',
-    justifyContent: 'space-between',
     gap: spacing.sm,
+    justifyContent: 'space-between',
   },
   rowRtl: {
     flexDirection: 'row-reverse',
   },
   leading: {
     alignItems: 'center',
-    flexDirection: 'row',
     flex: 1,
-    gap: spacing.sm,
+    flexDirection: 'row',
+    gap: spacing.xs,
+    minWidth: 0,
   },
   leadingRtl: {
     flexDirection: 'row-reverse',
   },
   backButton: {
     alignItems: 'center',
-    backgroundColor: colors.surface,
     borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    height: 44,
+    height: 32,
     justifyContent: 'center',
-    width: 44,
+    marginLeft: -6,
+    width: 32,
   },
   copy: {
     flex: 1,
@@ -97,14 +108,15 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   title: {
-    color: colors.surface,
+    color: colors.text,
     flexShrink: 1,
     ...typography.heading,
   },
   subtitle: {
-    color: colors.primarySoft,
+    color: colors.textMuted,
     flexShrink: 1,
-    ...typography.body,
+    ...typography.label,
+    fontWeight: '400',
   },
   right: {
     alignItems: 'center',
@@ -114,6 +126,6 @@ const styles = StyleSheet.create({
     writingDirection: 'rtl',
   },
   pressed: {
-    opacity: 0.85,
+    opacity: 0.6,
   },
 });

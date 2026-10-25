@@ -27,6 +27,7 @@ import { OwnerBillingStatus, OwnerBillingSummary, Property } from '@/src/types';
 import { getFirstName } from '@/src/utils/auth';
 import { formatCurrency } from '@/src/utils/currency';
 import { formatDateLabel } from '@/src/utils/dates';
+import { useTabScreenBottomPadding } from '@/src/hooks/useTabScreenBottomPadding';
 
 interface OwnerActionProps {
   description: string;
@@ -104,6 +105,7 @@ function ownerBillingStatusLabel(status: OwnerBillingStatus) {
 }
 
 export default function OwnerHomeScreen() {
+  const bottomPadding = useTabScreenBottomPadding();
   const {
     currentMonthKey,
     getTenantById,
@@ -174,7 +176,9 @@ export default function OwnerHomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={[styles.content, { paddingBottom: bottomPadding }]}
+        showsVerticalScrollIndicator={false}>
         <ScreenHeader
           subtitle="Vos unités, paiements et invitations au même endroit"
           title={`${copy('Bonjour')}, ${firstName}`}

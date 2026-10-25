@@ -1,44 +1,47 @@
 import { colors } from '@/src/theme/colors';
 
+// Shadows are gone by default: hairline borders and spacing carry the layout.
+// These stay as no-ops so existing call sites keep compiling; the only real
+// shadow left is for floating overlays (sheets, toasts).
 export const shadows = {
   card: {
-    shadowColor: '#111813',
-    shadowOpacity: 0.05,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0,
     shadowOffset: {
       width: 0,
-      height: 6,
+      height: 0,
     },
-    shadowRadius: 12,
-    elevation: 1,
+    shadowRadius: 0,
+    elevation: 0,
   },
   glass: {
-    shadowColor: '#111813',
-    shadowOpacity: 0.05,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0,
     shadowOffset: {
       width: 0,
-      height: 6,
+      height: 0,
     },
-    shadowRadius: 12,
-    elevation: 1,
+    shadowRadius: 0,
+    elevation: 0,
   },
   soft: {
     shadowColor: colors.shadow,
-    shadowOpacity: 0.55,
+    shadowOpacity: 0.1,
     shadowOffset: {
       width: 0,
-      height: 4,
+      height: 2,
     },
-    shadowRadius: 10,
-    elevation: 0,
+    shadowRadius: 8,
+    elevation: 2,
   },
   button: {
-    shadowColor: '#0A3622',
-    shadowOpacity: 0.14,
+    shadowColor: colors.shadow,
+    shadowOpacity: 0,
     shadowOffset: {
       width: 0,
-      height: 5,
+      height: 0,
     },
-    shadowRadius: 10,
-    elevation: 1,
+    shadowRadius: 0,
+    elevation: 0,
   },
 };
