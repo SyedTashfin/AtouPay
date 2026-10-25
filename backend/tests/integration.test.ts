@@ -1435,6 +1435,65 @@ test('POST /v1/profile/bootstrap preserves existing tenant owner assignment', as
   await app.close();
 });
 
+test('POST /v1/profile/bootstrap keeps the agency Bankily payment-method review', async () => {
+  const owner: OwnerDoc = {
+    agencyId: 'agency-1',
+    bankilyIntegrationMode: 'qr_or_code_manual',
+    bankilyMerchantCode: 'ATOU-OWNER-TEST',
+    bankilyPaymentMethodReviewedAt: '2026-05-01T10:00:00.000Z',
+    bankilyPaymentMethodReviewedByUserId: 'admin-1',
+    bankilyPaymentMethodReviewNote: 'Code marchand confirmé par téléphone',
+    bankilyPaymentMethodStatus: 'verified',
+    bankilyPhoneNumber: '+222****0000',
+    createdAt: '2026-04-20T10:00:00.000Z',
+    displayName: 'Owner User',
+    updatedAt: '2026-04-20T10:00:00.000Z',
+    userId: 'owner-1',
+  };
+
+  const { app, repository } = await buildTestApp({
+    owners: new Map([['owner-1', owner]]),
+    users: new Map([
+      [
+        'owner-1',
+        buildUser({
+          agencyId: 'agency-1',
+          email: 'owner@example.com',
+          ownerId: 'owner-1',
+          role: 'owner',
+          uid: 'owner-1',
+        }),
+      ],
+    ]),
+  });
+
+  const response = await app.inject({
+    headers: {
+      authorization: 'Bearer owner-token',
+    },
+    method: 'POST',
+    payload: {
+      role: 'owner',
+    },
+    url: '/v1/profile/bootstrap',
+  });
+
+  assert.equal(response.statusCode, 200);
+
+  // Bootstrap rewrites the owner document; it must not erase the agency's
+  // payment-method review, otherwise the tenant Bankily flow silently loses
+  // its verified payment method on the owner's next login.
+  const stored = repository.state.owners.get('owner-1');
+  assert.equal(stored?.bankilyPaymentMethodStatus, 'verified');
+  assert.equal(stored?.bankilyPaymentMethodReviewedAt, '2026-05-01T10:00:00.000Z');
+  assert.equal(stored?.bankilyPaymentMethodReviewedByUserId, 'admin-1');
+  assert.equal(stored?.bankilyPaymentMethodReviewNote, 'Code marchand confirmé par téléphone');
+  assert.equal(stored?.bankilyMerchantCode, 'ATOU-OWNER-TEST');
+  assert.equal(stored?.bankilyPhoneNumber, '+222****0000');
+
+  await app.close();
+});
+
 test('POST /v1/agency/owner-access-invites creates an invite for an agency admin', async () => {
   const sentOwnerAccessEmails: Parameters<InviteEmailService['sendOwnerAccessInvite']>[0][] = [];
   const { app, repository } = await buildTestApp({

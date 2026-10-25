@@ -113,6 +113,16 @@ function OwnerRow({
         <View style={styles.billingBox}>
           <Text style={styles.meta}>Paiement direct Bankily</Text>
           <Text style={styles.meta}>{`Statut: ${user.bankilyPaymentMethodStatus ?? 'draft'}`}</Text>
+          <Text style={styles.meta}>{`Numéro Bankily: ${user.bankilyPhoneNumber ?? 'non renseigné'}`}</Text>
+          <Text style={styles.meta}>{`Code marchand: ${user.bankilyMerchantCode ?? 'non renseigné'}`}</Text>
+          {user.bankilyPaymentMethodReviewedAt ? (
+            <Text style={styles.meta}>
+              {`Dernière revue: ${formatDateLabel(user.bankilyPaymentMethodReviewedAt)}`}
+            </Text>
+          ) : null}
+          {user.bankilyPaymentMethodReviewNote ? (
+            <Text style={styles.meta}>{`Note: ${user.bankilyPaymentMethodReviewNote}`}</Text>
+          ) : null}
           <PrimaryButton
             label="Valider méthode Bankily"
             loading={isUpdating}
@@ -183,10 +193,10 @@ export default function AgencyOwnersScreen() {
     async function loadOwners() {
       try {
         const agencyOwners = await listAgencyOwnersViaBackend().catch(() => []);
-        const ownerPaymentStatusById = new Map(
+        const ownerSummaryById = new Map(
           agencyOwners
             .filter((owner) => owner.ownerId)
-            .map((owner) => [owner.ownerId!, owner.bankilyPaymentMethodStatus ?? 'draft']),
+            .map((owner) => [owner.ownerId!, owner]),
         );
         const nextUsers = await listAgencyUsersViaBackend().catch(async () => {
           const owners = await listAgencyOwnersViaBackend();
@@ -198,17 +208,35 @@ export default function AgencyOwnersScreen() {
           }));
         });
         const nextBillingItems = await listAgencyOwnerBillingViaBackend().catch(() => []);
-        const usersWithPaymentMethod = nextUsers.map((user) =>
-          user.role === 'owner'
-            ? {
-                ...user,
-                bankilyPaymentMethodStatus:
-                  (user.ownerId ? ownerPaymentStatusById.get(user.ownerId) : undefined) ??
-                  user.bankilyPaymentMethodStatus ??
-                  'draft',
-              }
-            : user,
-        );
+        // The agency reviews the owner's Bankily payment method, so it has to be
+        // able to see the number / merchant code it is approving.
+        const usersWithPaymentMethod = nextUsers.map((user) => {
+          if (user.role !== 'owner') {
+            return user;
+          }
+
+          const ownerSummary = user.ownerId ? ownerSummaryById.get(user.ownerId) : undefined;
+
+          return {
+            ...user,
+            bankilyMerchantCode:
+              ownerSummary?.bankilyMerchantCode ?? user.bankilyMerchantCode ?? null,
+            bankilyPaymentMethodReviewedAt:
+              ownerSummary?.bankilyPaymentMethodReviewedAt ??
+              user.bankilyPaymentMethodReviewedAt ??
+              null,
+            bankilyPaymentMethodReviewNote:
+              ownerSummary?.bankilyPaymentMethodReviewNote ??
+              user.bankilyPaymentMethodReviewNote ??
+              null,
+            bankilyPaymentMethodStatus:
+              ownerSummary?.bankilyPaymentMethodStatus ??
+              user.bankilyPaymentMethodStatus ??
+              'draft',
+            bankilyPhoneNumber:
+              ownerSummary?.bankilyPhoneNumber ?? user.bankilyPhoneNumber ?? null,
+          };
+        });
 
         if (isMounted) {
           setUsers(usersWithPaymentMethod);

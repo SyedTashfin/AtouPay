@@ -163,7 +163,11 @@ const revokeOwnerAccessInviteParamsSchema = Type.Object({
 
 const agencyOwnerSchema = Type.Object({
   agencyId: Type.Union([Type.String(), Type.Null()]),
+  bankilyMerchantCode: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  bankilyPaymentMethodReviewNote: Type.Optional(Type.Union([Type.String(), Type.Null()])),
+  bankilyPaymentMethodReviewedAt: Type.Optional(Type.Union([Type.String(), Type.Null()])),
   bankilyPaymentMethodStatus: Type.Optional(Type.String()),
+  bankilyPhoneNumber: Type.Optional(Type.Union([Type.String(), Type.Null()])),
   createdAt: Type.String(),
   displayName: Type.String(),
   email: Type.String(),

@@ -661,7 +661,11 @@ export interface SupportRequestRecord {
 
 export interface AgencyOwnerSummary {
   agencyId?: string | null;
+  bankilyMerchantCode?: string | null;
+  bankilyPaymentMethodReviewedAt?: string | null;
+  bankilyPaymentMethodReviewNote?: string | null;
   bankilyPaymentMethodStatus?: OwnerPaymentMethodStatus;
+  bankilyPhoneNumber?: string | null;
   createdAt: string;
   displayName: string;
   email: string;
@@ -673,7 +677,11 @@ export interface AgencyOwnerSummary {
 
 export interface AgencyUserSummary {
   agencyId?: string | null;
+  bankilyMerchantCode?: string | null;
+  bankilyPaymentMethodReviewedAt?: string | null;
+  bankilyPaymentMethodReviewNote?: string | null;
   bankilyPaymentMethodStatus?: OwnerPaymentMethodStatus;
+  bankilyPhoneNumber?: string | null;
   createdAt: string;
   displayName: string;
   email: string;

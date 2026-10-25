@@ -1777,6 +1777,16 @@ export class BackendService {
           bankilyDeepLinkTemplate: existingOwner?.bankilyDeepLinkTemplate ?? null,
           bankilyIntegrationMode: existingOwner?.bankilyIntegrationMode ?? 'qr_or_code_manual',
           bankilyMerchantCode: existingOwner?.bankilyMerchantCode ?? null,
+          // The agency's payment-method review must survive a re-bootstrap:
+          // otherwise the tenant Bankily flow loses its verified method on the
+          // owner's next login and the payment path silently disables itself.
+          bankilyPaymentMethodReviewedAt: existingOwner?.bankilyPaymentMethodReviewedAt ?? null,
+          bankilyPaymentMethodReviewedByUserId:
+            existingOwner?.bankilyPaymentMethodReviewedByUserId ?? null,
+          bankilyPaymentMethodReviewNote: existingOwner?.bankilyPaymentMethodReviewNote ?? null,
+          ...(existingOwner?.bankilyPaymentMethodStatus
+            ? { bankilyPaymentMethodStatus: existingOwner.bankilyPaymentMethodStatus }
+            : {}),
           bankilyPhoneNumber: existingOwner?.bankilyPhoneNumber ?? null,
           bankilyQrImageUrl: existingOwner?.bankilyQrImageUrl ?? null,
           createdAt: existingOwner?.createdAt ?? createdAt,
@@ -3767,7 +3777,11 @@ export class BackendService {
     return visibleOwners
       .map((owner, index) => ({
         agencyId: owner.agencyId,
+        bankilyMerchantCode: ownerDocs[index]?.bankilyMerchantCode ?? null,
+        bankilyPaymentMethodReviewNote: ownerDocs[index]?.bankilyPaymentMethodReviewNote ?? null,
+        bankilyPaymentMethodReviewedAt: ownerDocs[index]?.bankilyPaymentMethodReviewedAt ?? null,
         bankilyPaymentMethodStatus: ownerDocs[index]?.bankilyPaymentMethodStatus ?? 'draft',
+        bankilyPhoneNumber: ownerDocs[index]?.bankilyPhoneNumber ?? null,
         createdAt: owner.createdAt,
         displayName: owner.displayName,
         email: owner.email,
