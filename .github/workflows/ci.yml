@@ -3,55 +3,61 @@ name: CI
 on:
   pull_request:
   push:
-    branches:
-      - main
-
+    branches: [main]
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   mobile:
     name: Mobile typecheck
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: package-lock.json
-
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
       - name: Install dependencies
-        run: npm ci
-
+        run: npm ci --ignore-scripts
       - name: Typecheck
         run: npm run typecheck
+      - name: Localization coverage
+        run: npm run i18n:check
+      - name: Block critical mobile dependency findings (high findings remain visible)
+        run: npm audit --package-lock-only --audit-level=critical
 
   backend:
     name: Backend checks
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: backend
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22.24.0
+          package-manager-cache: false
       - name: Install dependencies
-        run: npm ci
-
+        run: npm ci --ignore-scripts
       - name: Typecheck
         run: npm run typecheck
-
-      - name: Test
+      - name: Build
+        run: npm run build
+      - name: Test with fake and in-memory dependencies
         run: npm test
+      - name: Block high or critical backend dependency findings
+        run: npm audit --package-lock-only --audit-level=high
