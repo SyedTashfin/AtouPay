@@ -32,6 +32,16 @@ Expo Router / React Native (FR / AR / EN)
 
 The API isolates provider-specific behavior behind a payment adapter. Access gating, receipt records and support operations are exercised through an in-process backend test suite with fixtures and fake dependencies. The mobile app uses Expo and React Native with existing native iOS/Android projects.
 
+## Engineering decisions
+
+| Decision | Why it matters | Trade-off and remaining work |
+| --- | --- | --- |
+| Keep Firebase Auth/Firestore and move sensitive writes into Fastify | Reuses the existing identity/data model while centralizing role checks and payment-state transitions in [the API](backend/src/app.ts). | The app still has selected direct Firestore reads; rule execution and native flows need emulator/device coverage. |
+| Separate [payment adapters](backend/src/payments/providers) from [receipt and payment services](backend/src/payments) | Allows a repeatable simulated flow and a separate sandbox integration without treating a client success screen as settlement. | Pending provider reconciliation, money-movement approval and live operational controls cannot be inferred from local tests. |
+| Use [repository interfaces](backend/src/repositories/types.ts), fake identity and fixtures in [integration tests](backend/tests/integration.test.ts) | Tests role boundaries, payment status and duplicate callbacks through the HTTP application without external accounts. | Fast verification is not a substitute for provider sandbox, Firebase rules and native E2E tests. |
+
+These are scope and reliability choices; time saved, customer adoption and settlement performance have not been measured.
+
 ## Verify without accounts or payments
 
 Requirements: Node.js 22, npm. In a clean checkout:
@@ -48,7 +58,7 @@ npm run build
 npm test
 ```
 
-The backend integration tests exercise the HTTP application via Fastify injection with in-memory repositories, fake identity and sandbox-provider fixtures. They do not establish live payment readiness. The public CI checks TypeScript, localization coverage, backend compile/test and dependency risk. No Firebase, provider, email or cloud credentials are required for these checks.
+The backend integration tests exercise the HTTP application via Fastify injection with in-memory repositories, fake identity and sandbox-provider fixtures. The [December 26, 2026 main CI run](https://github.com/SyedTashfin/AtouPay/actions/runs/51997302743) passed **99/99 tests**, both typechecks, backend compile, localization and the documented audit thresholds. They do not establish live payment readiness. The public CI checks TypeScript, localization coverage, backend compile/test and dependency risk. No Firebase, provider, email or cloud credentials are required for these checks.
 
 The mobile lockfile still has known high/moderate advisories that require an SDK/dependency migration. CI blocks critical mobile advisories and high/critical backend advisories; a separate scheduled/manual full high-severity audit exposes outstanding risks. Do not interpret a green build as a clean security audit or production approval.
 

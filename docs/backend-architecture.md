@@ -1,16 +1,22 @@
 # ATouPay Backend Architecture
 
-## Current State
+## Current implementation
 
-ATouPay already has a backend in the Firebase sense:
+The repository now has a Fastify backend under [`backend/`](../backend/) that verifies identity, handles sensitive writes and owns simulated/provider-confirmed payment and receipt state. The mobile app still uses selected Firestore reads and existing authentication. The [README](../README.md#engineering-decisions) summarizes the implemented boundaries, trade-offs and current test evidence.
+
+The remainder of this document preserves the original architecture proposal and migration rationale. Cloud hosting, secret management and later rollout steps below are **design intentions**, not claims of currently verified deployment or production readiness. CI runs code checks, not deployment.
+
+## Historical baseline (before adding Fastify)
+
+At the start of the design, ATouPay had a backend in the Firebase sense:
 
 - Firebase Authentication handles user identity
 - Cloud Firestore stores users, owners, properties, units, invites, payments, and receipts
 - Firestore Security Rules enforce access boundaries
 
-What the repo does **not** have today is a dedicated ATouPay application backend.
+The initial repository did **not** yet have a dedicated ATouPay application backend.
 
-There is no Express, Fastify, NestJS, Cloud Run service, or Cloud Functions service in this repository. Sensitive write paths such as invite creation, invite redemption, and simulated payment settlement currently run from the mobile client through Firestore transactions plus Security Rules.
+There was no dedicated application service at that stage. Sensitive write paths such as invite creation, invite redemption and simulated payment settlement ran from the mobile client through Firestore transactions and Security Rules.
 
 That is acceptable for a prototype, but it is not the right long-term boundary for:
 
@@ -32,7 +38,7 @@ The recommended V1 architecture is:
 - add a small Node.js + TypeScript API service for sensitive mutations
 - keep payments explicitly simulated until a real provider is approved and integrated
 
-## Recommended Backend Stack
+## Proposed Backend Stack (original design)
 
 ### Runtime
 
@@ -101,7 +107,7 @@ Replacing it now would create migration risk without solving the current problem
 - persist operational data
 - remain the source of truth for user, owner, property, unit, invite, payment, and receipt records
 
-## Proposed V1 System Diagram
+## Proposed V1 deployment diagram (design only)
 
 ```mermaid
 flowchart LR
@@ -198,7 +204,7 @@ The backend should own:
 
 ## API-First Rollout Strategy
 
-### Phase 0: Current state
+### Phase 0: Historical Firebase-only baseline
 
 - Firebase Auth + Firestore only
 - client performs sensitive transactions
@@ -234,7 +240,7 @@ Only after V1 flows are stable:
 - notification dispatch
 - eventual real payment provider integration
 
-## Recommended Backend Service Layout
+## Proposed Backend Service Layout (original design)
 
 When implementation starts, add a dedicated service rather than mixing backend code into the Expo app:
 
