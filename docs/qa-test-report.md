@@ -43,7 +43,9 @@ The suite covers:
 - Owner cross-scope proof review blocking.
 - Owner/agency receipt wording and idempotent receipt generation.
 
-## Latest local validation
+## Historical local validation
+
+The later [December 26, 2026 main CI run](https://github.com/SyedTashfin/AtouPay/actions/runs/51997302743) passed 99/99 in-process backend tests. The earlier local results below are retained as a historical snapshot; neither result verifies live settlement or native device E2E behavior.
 
 Run on 2026-05-07:
 
